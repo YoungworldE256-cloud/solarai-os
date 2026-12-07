@@ -56,7 +56,31 @@ try {
         { expireAfterSeconds: 0 }
     );
 
-    console.log("Email verification indexes created")
+    console.log("Email verification indexes created");
+
+    // Grab rate limits
+    const rateLimits = db.collection("rateLimits");
+
+    await rateLimits.createIndex(
+        { key: 1 },
+        {
+            unique: true,
+            name: "rate_limits_key_unique"
+        }
+    );
+
+    // Automatically remove expired rate-limiting records
+    await rateLimits.createIndex(
+        { expiresAt: 1 },
+        {
+            expireAfterSeconds: 0,
+            name: "rate_limits_expiration_ttl"
+        }
+    );
+
+    console.log("Rate limiting indexes created");
+
+
 } finally {
     await client.close();
 

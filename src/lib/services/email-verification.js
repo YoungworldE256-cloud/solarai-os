@@ -16,6 +16,7 @@ import { ObjectId } from "mongodb";
 
 
 
+
 export async function createEmailVerificationToken(
   userId,
   { session } = {}
@@ -64,6 +65,72 @@ export async function createEmailVerificationToken(
     // 7. Return the original token for email delivery
     return token
 }
+
+
+export async function replaceEmailVerificationToken(
+  userId,
+  { session } = {}
+) {
+
+  // 1. Validate the user ID
+  if (
+      !(userId instanceof ObjectId) && 
+      !(
+        typeof userId === "string" &&
+       /^[a-f0-9]{24}$/i.test(userId) 
+      ) 
+  ) {
+      throw new Error("INVALID_USER_ID");
+  }
+
+  // 2. Normalize the user ID 
+  const normalizedUserId = 
+      userId instanceof ObjectId
+          ? userId
+          : new ObjectId(userId)
+
+  // 3. Generate a new verification token
+  const token = generateVerificationToken();
+
+  // 4. Hash the new token
+  const tokenHash = hashVerificationToken(token);
+
+  // 5. Establish expiration and timestamps
+  const now = new Date();
+  const expiresAt = getVerificationExpiration();
+
+  // 6. Connect to Datatbase
+  const db = await getDatabase();
+
+  const tokens = db.collection(
+    "emailVerificationTokens"
+  );
+
+  // 7. Atomically replace or insert the token
+  await tokens.updateOne(
+    {
+      userId: normalizedUserId
+    },
+    {
+      $set: {
+        tokenHash,
+        expiresAt,
+        updatedAt: now
+      },
+      $setOnInsert: {
+        createdAt: now
+      }
+
+    },
+    {
+      upsert: true,
+      session
+    }
+  );
+  // 8. Return the raw token for email delivery
+  return token;
+}
+
 
 export async function verifyEmail(token) {
   // 1. Validate the original token
