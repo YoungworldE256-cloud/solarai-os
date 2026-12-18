@@ -1,16 +1,14 @@
 import { z } from "zod";
 
+import { emailSchema } from "./email.mjs";
+
 export const userSchema = z.object({
     name: z.string()
        .trim()
        .min(2, "Name must have at least two characters")
        .max(100),
 
-    email: z.string()
-       .trim()
-       .toLowerCase()
-       .max(254, "Email address is too long")
-       .pipe(z.email("Enter a valid email address")),
+    email: emailSchema,
 
     phone: z.string()
         .trim()
